@@ -19,6 +19,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v5
 
+      - name: Rozbalit Android projekt
+        run: |
+          mkdir -p extracted
+          unzip -q JOP_CDP_Prerov_Android_cloud_build.zip -d extracted
+          ls -la extracted
+          
       - name: Set up Java 17
         uses: actions/setup-java@v5
         with:
