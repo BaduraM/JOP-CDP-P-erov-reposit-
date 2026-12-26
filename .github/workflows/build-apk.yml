@@ -18,11 +18,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
-
-      - name: Rozbalit ZIP na úroveň .github
+        
+      - name: Rozbalit ZIP do složky sources
         run: |
-          unzip -o -q JOP_CDP_Prerov_Android_cloud_build.zip
-          ls -la
+          mkdir -p sources
+          unzip -o -q JOP_CDP_Prerov_Android_cloud_build.zip -d sources
+          pwd
+          ls -la sources
+          ls -la sources/JOP_CDP_Prerov_Android
           
       - name: Set up Java 17
         uses: actions/setup-java@v5
