@@ -57,9 +57,9 @@ jobs:
 
       - name: Build APK
         run: |
-          cd source/JOP_CDP_Prerov_Android
+          cd sources/JOP_CDP_Prerov_Android
           gradle --no-daemon assembleDebug
-
+          
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
