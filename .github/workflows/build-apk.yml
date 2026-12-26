@@ -55,10 +55,6 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract project
-        run: |
-          unzip -o JOP_CDP_Prerov_Android_cloud_build.zip -d source
-
       - name: Build APK
         run: |
           cd source/JOP_CDP_Prerov_Android
