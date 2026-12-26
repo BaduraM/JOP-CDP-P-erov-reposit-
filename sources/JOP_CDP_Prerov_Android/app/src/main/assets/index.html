@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>JOP CDP Přerov – simulátor</title>
+<style>
+:root{--bg:#101820;--panel:#1b2833;--panel2:#243542;--line:#c5cbd0;--muted:#9aabb8;--green:#42d392;--red:#ff6262;--yellow:#ffd166;--blue:#61c7f2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#eef4f7;font:14px system-ui,Arial;overflow:hidden}
+header{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#0b1117;border-bottom:1px solid #344653;gap:10px}
+.brand{font-weight:800;letter-spacing:.7px}.sub{color:var(--muted);font-size:11px}.status{display:flex;gap:14px;align-items:center;font-variant-numeric:tabular-nums}
+main{height:calc(100dvh - 48px);display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:8px;padding:8px;min-height:0}
+.left{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:0}.tabs{display:flex;gap:5px;overflow:auto}.tab,button,select{border:1px solid #435866;background:#263846;color:#eef4f7;border-radius:6px;padding:8px 10px;font:inherit}.tab.active{background:#17618a;border-color:#61c7f2}
+.diagram{flex:1;min-height:220px;background:#17232c;border:1px solid #3b4e5b;border-radius:8px;padding:8px;overflow:auto}
+.diagram h3{margin:0 0 7px;font-size:13px;color:#c8d6df;display:flex;justify-content:space-between}
+.trackrow{display:grid;grid-template-columns:32px minmax(150px,1fr) 85px;align-items:center;gap:8px;height:40px;border-bottom:1px solid #2a3943}
+.tracknum{color:#aab8c2;text-align:center}.rail{height:18px;position:relative;display:flex;align-items:center;cursor:pointer}
+.rail:before,.rail:after{content:"";position:absolute;left:0;right:0;height:3px;background:#aeb8bf}.rail:after{top:14px}
+.rail .route{position:absolute;left:0;right:0;top:7px;height:3px;background:transparent;z-index:1}
+.rail.locked .route{background:var(--green)}.train{position:absolute;z-index:3;top:0;left:var(--pos,20%);transform:translateX(-50%);background:var(--blue);color:#07141b;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:800;white-space:nowrap}
+.signal{width:12px;height:12px;border-radius:50%;background:#4b1717;border:2px solid #c8d0d5;position:absolute;right:5px;top:3px;z-index:4}.signal.green{background:#2be58a;box-shadow:0 0 8px #2be58a}.signal.yellow{background:#ffd166;box-shadow:0 0 8px #ffd166}
+.track-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.track-actions button{font-size:12px;padding:6px 8px}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto}.card{background:var(--panel);border:1px solid #344956;border-radius:8px;padding:10px}.card h3{margin:0 0 8px;font-size:13px;color:#c8d6df}.bigtime{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}.muted{color:var(--muted);font-size:11px}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:5px 0}.trainlist{display:flex;flex-direction:column;gap:5px;max-height:210px;overflow:auto}.trainitem{padding:7px;background:#22323e;border-radius:5px;display:flex;justify-content:space-between;font-size:12px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:6px}.controls button{padding:9px 5px}.primary{background:#12618a;border-color:#318ab3}.danger{background:#642d32;border-color:#a34b54}.log{font-size:11px;line-height:1.5;max-height:120px;overflow:auto;color:#c2d0d8}.log div{border-bottom:1px solid #2c3b45;padding:3px 0}
+footer{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;padding:0 3px}
+@media(max-width:700px){body{overflow:auto}header{height:44px}.brand{font-size:12px}main{height:calc(100dvh - 44px);grid-template-columns:1fr;grid-template-rows:minmax(270px,1fr) auto;overflow:auto}.side{display:grid;grid-template-columns:1fr 1fr;overflow:visible}.side .wide{grid-column:1/-1}.diagram{min-height:280px}.bigtime{font-size:20px}}
+@media(orientation:portrait) and (max-width:700px){header:after{content:"Otoč telefon na šířku";font-size:10px;color:var(--yellow)}}
+</style>
+</head>
+<body>
+<header><div><div class="brand">JOP CDP PŘEROV <span class="sub">/ výukový simulátor</span></div><div class="sub">Modelová oblast • 5 stanic • verze prototyp 0.1</div></div><div class="status"><span id="clock">08:00:00</span><span id="runstate" style="color:var(--green)">● PROVOZ</span></div></header>
+<main>
+<section class="left">
+<div class="tabs" id="tabs"></div>
+<div class="diagram">
+<h3><span id="stationTitle">PŘEROV – modelové kolejiště</span><span class="muted" id="stationMeta">Řízení oblasti</span></h3>
+<div id="tracks"></div>
+<div class="track-actions"><button class="primary" id="setRoute">＋ Postavit vlakovou cestu</button><button id="cancelRoute">Zrušit vybranou cestu</button><button id="toggleAuto">Automatika: ZAP</button></div>
+<div class="muted" style="margin-top:8px">Ovládání: klepni na kolej pro výběr. Vlakové cesty se staví na volnou kolej; obsazenou nebo uzamčenou kolej nelze použít.</div>
+</div>
+<footer><span>SIMULACE – není určeno k řízení skutečného provozu</span><span>Časy a kolejiště jsou modelové</span></footer>
+</section>
+<aside class="side">
+<div class="card">
+<h3>Provozní hodiny</h3><div class="bigtime" id="bigclock">08:00:00</div><div class="row"><span class="muted">Tempo simulace</span><select id="speed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></div>
+<div class="row"><span class="muted">Automatické jízdní cesty</span><b id="autoLabel" style="color:var(--green)">ZAPNUTO</b></div>
+</div>
+<div class="card">
+<h3>Vybraná stanice / kolej</h3><div id="selection">Přerov • kolej 1</div><div class="muted" id="selectionInfo">Kolej volná</div>
+</div>
+<div class="card wide">
+<h3>Vlaky v oblasti</h3><div class="trainlist" id="trainList"></div>
+</div>
+<div class="card wide">
+<h3>Ovládání provozu</h3><div class="controls"><button class="primary" id="start">▶ Spustit</button><button id="pause">Ⅱ Pozastavit</button><button id="next">＋ Další minuta</button><button class="danger" id="incident">⚠ Náhodná mimořádnost</button></div>
+</div>
+<div class="card wide"><h3>Provozní deník</h3><div class="log" id="log"></div></div>
+</aside>
+</main>
+<script>
+const stations=[
+{name:"Přerov",tracks:6,meta:"Uzlová stanice"},
+{name:"Prosenice",tracks:4,meta:"Modelová stanice"},
+{name:"Lipník n. Bečvou",tracks:4,meta:"Modelová stanice"},
+{name:"Hranice n. Moravě",tracks:5,meta:"Modelová stanice"},
+{name:"Olomouc hl. n.",tracks:6,meta:"Modelová stanice"}
+];
+let active=0, selected=1, running=true, auto=true, sim=8*3600, last=Date.now(), speed=1, logs=[];
+let trains=[
+{id:"Os 3221",from:0,to:4,at:0,track:2,pos:12,delay:0,depart:8*3600+90,status:"Jízda"},
+{id:"R 891",from:4,to:0,at:4,track:3,pos:70,delay:3,depart:8*3600+260,status:"Jízda"},
+{id:"N 47320",from:0,to:3,at:1,track:1,pos:35,delay:0,depart:8*3600+420,status:"Čeká"}
+];
+const locks={}; const key=(s,t)=>s+"-"+t;
+function fmt(s){let h=Math.floor(s/3600)%24,m=Math.floor(s/60)%60,x=Math.floor(s)%60;return [h,m,x].map(v=>String(v).padStart(2,"0")).join(":")}
+function log(msg){logs.unshift(fmt(sim)+"  "+msg);logs=logs.slice(0,30);document.getElementById("log").innerHTML=logs.map(x=>"<div>"+x+"</div>").join("")}
+function renderTabs(){document.getElementById("tabs").innerHTML=stations.map((s,i)=>`<button class="tab ${i===active?"active":""}" data-s="${i}">${s.name}</button>`).join("");document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{active=+b.dataset.s;selected=1;render()})}
+function renderTracks(){
+let st=stations[active];document.getElementById("stationTitle").textContent=st.name.toUpperCase()+" – modelové kolejiště";document.getElementById("stationMeta").textContent=st.meta;
+let html="";for(let t=1;t<=st.tracks;t++){let train=trains.find(x=>x.at===active&&x.track===t);let locked=!!locks[key(active,t)];html+=`<div class="trackrow"><div class="tracknum">${t}</div><div class="rail ${locked?"locked":""}" data-track="${t}"><div class="route"></div>${train?`<span class="train" style="--pos:${train.pos}%">${train.id}</span>`:""}<span class="signal ${locked?"green":""}"></span></div><div class="muted">${train?"OBSAZENO":locked?"CESTA":"VOLNÁ"}</div></div>`}
+document.getElementById("tracks").innerHTML=html;document.querySelectorAll("[data-track]").forEach(el=>el.onclick=()=>{selected=+el.dataset.track;updateSelection()});updateSelection()
+}
+function updateSelection(){let tr=trains.find(x=>x.at===active&&x.track===selected);document.getElementById("selection").textContent=stations[active].name+" • kolej "+selected;document.getElementById("selectionInfo").textContent=tr?"Obsazeno vlakem "+tr.id:locks[key(active,selected)]?"Vlaková cesta postavena":"Kolej volná"}
+function renderTrains(){document.getElementById("trainList").innerHTML=trains.map(t=>`<div class="trainitem"><b>${t.id}</b><span>${stations[t.at].name} • kolej ${t.track}</span><span>${t.delay?"+ "+t.delay+" min":"Včas"}</span></div>`).join("")}
+function render(){renderTabs();renderTracks();renderTrains();document.getElementById("clock").textContent=fmt(sim);document.getElementById("bigclock").textContent=fmt(sim);document.getElementById("runstate").textContent=running?"● PROVOZ":"Ⅱ POZASTAVENO";document.getElementById("runstate").style.color=running?"var(--green)":"var(--yellow)";document.getElementById("autoLabel").textContent=auto?"ZAPNUTO":"VYPNUTO";document.getElementById("toggleAuto").textContent="Automatika: "+(auto?"ZAP":"VYP")}
+function buildRoute(){let tr=trains.find(x=>x.at===active&&x.track===selected);if(tr){log("Nelze postavit cestu: kolej je obsazena.");return}if(locks[key(active,selected)]){log("Cesta již existuje.");return}locks[key(active,selected)]=true;log("Postavena modelová vlaková cesta na kolej "+selected+" ve stanici "+stations[active].name+".");render()}
+function cancelRoute(){if(locks[key(active,selected)]){delete locks[key(active,selected)];log("Zrušena vlaková cesta: "+stations[active].name+", kolej "+selected+".")}else log("Na vybrané koleji není postavená cesta.");render()}
+function tick(sec=1){sim+=sec;trains.forEach(t=>{if(sim>=t.depart){let step=sec/8;t.pos+=step;if(t.pos>=100){t.pos=0;t.at=t.at===t.to?t.from:(t.at+(t.to>t.at?1:-1));t.track=1+(Math.floor(Math.random()*Math.min(4,stations[t.at].tracks)));if(t.at===t.to){t.status="Ukončen";t.depart=sim+180;log(t.id+" ukončil jízdu ve stanici "+stations[t.at].name+".")}else{t.status="Jízda";t.depart=sim+35;if(auto&&!locks[key(t.at,t.track)])locks[key(t.at,t.track)]=true;log(t.id+" přejel do stanice "+stations[t.at].name+".")}}}});render()}
+document.getElementById("setRoute").onclick=buildRoute;document.getElementById("cancelRoute").onclick=cancelRoute;
+document.getElementById("toggleAuto").onclick=()=>{auto=!auto;log("Automatické stavění cest "+(auto?"zapnuto.":"vypnuto."));render()};
+document.getElementById("start").onclick=()=>{running=true;log("Simulace spuštěna.");render()};document.getElementById("pause").onclick=()=>{running=false;log("Simulace pozastavena.");render()};
+document.getElementById("next").onclick=()=>{tick(60)};document.getElementById("incident").onclick=()=>{let t=trains[Math.floor(Math.random()*trains.length)];t.delay+=5;log("Mimořádnost: "+t.id+" získává zpoždění 5 minut.");render()};
+document.getElementById("speed").onchange=e=>speed=+e.target.value;
+setInterval(()=>{let now=Date.now(),dt=Math.min(2,(now-last)/1000);last=now;if(running)tick(dt*speed)},1000);
+log("Simulační oblast načtena. Připraveno 5 modelových stanic.");render();
+</script>
+</body></html>
